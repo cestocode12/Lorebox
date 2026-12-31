@@ -1,0 +1,6 @@
+{
+  "name": "LoreBox",
+  "description": "Glassmorphic AI-powered interactive anime RPG following canon storylines with 190+ distinct NPCs across Slime, Misfit of Demon King Academy, and High School DxD.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

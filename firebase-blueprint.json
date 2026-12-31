@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated LoreBox player root document (strictly owner-scoped, no PII fields stored).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display label shown inside the LoreBox hub.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL from Google Auth.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set at account creation (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp refreshed on profile updates."
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ReaderSettingsDoc": {
+      "title": "ReaderSettingsDoc",
+      "description": "Per-user AI storyteller model, typography, and reading preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fontFamily": {
+          "type": "string",
+          "enum": ["lora", "sans", "mono"],
+          "maxLength": 32
+        },
+        "fontSize": {
+          "type": "number",
+          "description": "Reader font size in pixels (12 to 28)."
+        },
+        "lineHeight": {
+          "type": "number",
+          "description": "Reader line height ratio (1.2 to 2.5)."
+        },
+        "readingWidth": {
+          "type": "string",
+          "enum": ["narrow", "balanced", "wide"],
+          "maxLength": 20
+        },
+        "responseLength": {
+          "type": "string",
+          "enum": ["quick", "standard", "detailed", "cinematic"],
+          "maxLength": 20
+        },
+        "reducedMotion": {
+          "type": "boolean"
+        },
+        "reducedTransparency": {
+          "type": "boolean"
+        },
+        "showMechanics": {
+          "type": "boolean"
+        },
+        "spoilerFilter": {
+          "type": "string",
+          "enum": ["strict", "balanced", "all"],
+          "maxLength": 20
+        },
+        "preferredModel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "distractionFree": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fontFamily",
+        "fontSize",
+        "lineHeight",
+        "readingWidth",
+        "responseLength",
+        "reducedMotion",
+        "reducedTransparency",
+        "showMechanics",
+        "spoilerFilter",
+        "preferredModel",
+        "distractionFree",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CampaignDoc": {
+      "title": "CampaignDoc",
+      "description": "Persistent anime RPG chronicle storing character state, timeline branches, memories, quests, and turns as native maps and bounded lists.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "universeId": {
+          "type": "string",
+          "enum": ["slime", "misfit", "dxd"],
+          "maxLength": 20
+        },
+        "chapter": {
+          "type": "number"
+        },
+        "turnCount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"],
+          "maxLength": 20
+        },
+        "characterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "characterRace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "characterLevel": {
+          "type": "number"
+        },
+        "currentSceneTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "lastPlayedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured native Firestore map of the full Campaign state with strictly bounded lists."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "universeId",
+        "chapter",
+        "turnCount",
+        "status",
+        "characterName",
+        "characterRace",
+        "characterLevel",
+        "currentSceneTitle",
+        "lastPlayedAt",
+        "payload",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomWorldDoc": {
+      "title": "CustomWorldDoc",
+      "description": "User-forged custom anime world from LoreBox World Studio.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "baseUniverseId": {
+          "type": "string",
+          "enum": ["slime", "misfit", "dxd"],
+          "maxLength": 20
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured native Firestore map of CustomWorld scenarios, regions, and factions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "tagline",
+        "description",
+        "baseUniverseId",
+        "payload",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Root account document for each signed-in LoreBox player; acts as the Master Gate for all user subcollections."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ReaderSettingsDoc" },
+      "description": "User preferences document (doc id: preferences)."
+    },
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/CampaignDoc" },
+      "description": "Owner-scoped anime RPG campaigns synced across sessions and devices."
+    },
+    "/users/{userId}/customWorlds/{worldId}": {
+      "schema": { "$ref": "#/entities/CustomWorldDoc" },
+      "description": "Owner-scoped custom worlds created in World Studio."
+    }
+  }
+}

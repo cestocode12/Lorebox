@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+:root {
+  --lb-bg: #060608;
+  --lb-surface: #0d0d12;
+  --lb-surface-2: #14141b;
+  --lb-surface-3: #1c1b22;
+  --lb-text: #f7f4ec;
+  --lb-text-muted: #a39e93;
+  --lb-text-subtle: #706c64;
+  --lb-gold: #d4af37;
+  --lb-gold-bright: #f2d77e;
+  --lb-gold-deep: #9c7a1f;
+  --lb-gold-ink: #060608;
+  --lb-emerald: #34d399;
+  --lb-rose: #fb7185;
+  --lb-glass-bg: rgba(13, 13, 18, 0.78);
+  --lb-glass-strong-bg: rgba(8, 8, 11, 0.92);
+  --lb-glass-subtle-bg: rgba(212, 175, 55, 0.04);
+  --lb-glass-border: rgba(212, 175, 55, 0.18);
+  --lb-glass-blur: 20px;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--lb-bg);
+    color: var(--lb-text);
+    overflow-x: hidden;
+  }
+}
+
+.font-serif {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-sans {
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.lb-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-glass {
+  background: var(--lb-glass-bg);
+  backdrop-filter: blur(var(--lb-glass-blur));
+  -webkit-backdrop-filter: blur(var(--lb-glass-blur));
+  border: 1px solid var(--lb-glass-border);
+}
+
+.lb-glass-subtle {
+  background: var(--lb-glass-subtle-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lb-gold-text {
+  background: linear-gradient(135deg, #f9e8a8 0%, #d4af37 52%, #b58921 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lb-gold-btn,
+.lb-sky-btn {
+  background: linear-gradient(135deg, #e7c766 0%, #d4af37 55%, #b88a1e 100%);
+  color: #060608;
+  font-weight: 700;
+  border: 1px solid rgba(242, 215, 126, 0.5);
+  box-shadow: 0 8px 28px rgba(212, 175, 55, 0.22);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+.lb-gold-btn:hover:not(:disabled),
+.lb-sky-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 32px rgba(212, 175, 55, 0.34);
+  transform: translateY(-1px);
+}
+
+.lb-gold-btn:active:not(:disabled),
+.lb-sky-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.lb-gold-btn:disabled,
+.lb-sky-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.lb-prose p + p {
+  margin-top: 0.9rem;
+}
+
+.lb-prose strong {
+  color: #f2d77e;
+  font-weight: 600;
+}
+
+.lb-prose em {
+  color: #dfd7c5;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

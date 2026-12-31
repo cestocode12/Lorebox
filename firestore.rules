@@ -1,0 +1,436 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny everything not explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Master Gate: relational parent check for all user subcollections
+    function hasValidUserParent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReaderSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'fontFamily',
+          'fontSize',
+          'lineHeight',
+          'readingWidth',
+          'responseLength',
+          'reducedMotion',
+          'reducedTransparency',
+          'showMechanics',
+          'spoilerFilter',
+          'preferredModel',
+          'distractionFree',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'fontFamily',
+          'fontSize',
+          'lineHeight',
+          'readingWidth',
+          'responseLength',
+          'reducedMotion',
+          'reducedTransparency',
+          'showMechanics',
+          'spoilerFilter',
+          'preferredModel',
+          'distractionFree',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.fontFamily is string &&
+        data.fontFamily.size() <= 32 &&
+        data.fontFamily in ['lora', 'sans', 'mono'] &&
+        data.fontSize is number &&
+        data.fontSize >= 12 &&
+        data.fontSize <= 28 &&
+        data.lineHeight is number &&
+        data.lineHeight >= 1.2 &&
+        data.lineHeight <= 2.5 &&
+        data.readingWidth is string &&
+        data.readingWidth.size() <= 20 &&
+        data.readingWidth in ['narrow', 'balanced', 'wide'] &&
+        data.responseLength is string &&
+        data.responseLength.size() <= 20 &&
+        data.responseLength in ['quick', 'standard', 'detailed', 'cinematic'] &&
+        data.reducedMotion is bool &&
+        data.reducedTransparency is bool &&
+        data.showMechanics is bool &&
+        data.spoilerFilter is string &&
+        data.spoilerFilter.size() <= 20 &&
+        data.spoilerFilter in ['strict', 'balanced', 'all'] &&
+        data.preferredModel is string &&
+        data.preferredModel.size() >= 1 &&
+        data.preferredModel.size() <= 120 &&
+        data.distractionFree is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCampaignDoc(data, userId, campaignId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'universeId',
+          'chapter',
+          'turnCount',
+          'status',
+          'characterName',
+          'characterRace',
+          'characterLevel',
+          'currentSceneTitle',
+          'lastPlayedAt',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'universeId',
+          'chapter',
+          'turnCount',
+          'status',
+          'characterName',
+          'characterRace',
+          'characterLevel',
+          'currentSceneTitle',
+          'lastPlayedAt',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        data.id == campaignId &&
+        isValidId(data.id) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 160 &&
+        data.universeId is string &&
+        data.universeId.size() <= 20 &&
+        data.universeId in ['slime', 'misfit', 'dxd'] &&
+        data.chapter is number &&
+        data.chapter >= 1 &&
+        data.chapter <= 999 &&
+        data.turnCount is number &&
+        data.turnCount >= 1 &&
+        data.turnCount <= 99999 &&
+        data.status is string &&
+        data.status.size() <= 20 &&
+        data.status in ['active', 'completed'] &&
+        data.characterName is string &&
+        data.characterName.size() >= 1 &&
+        data.characterName.size() <= 100 &&
+        data.characterRace is string &&
+        data.characterRace.size() >= 1 &&
+        data.characterRace.size() <= 100 &&
+        data.characterLevel is number &&
+        data.characterLevel >= 1 &&
+        data.characterLevel <= 999 &&
+        data.currentSceneTitle is string &&
+        data.currentSceneTitle.size() >= 1 &&
+        data.currentSceneTitle.size() <= 160 &&
+        data.lastPlayedAt is string &&
+        data.lastPlayedAt.size() >= 1 &&
+        data.lastPlayedAt.size() <= 40 &&
+        data.payload is map &&
+        data.payload.keys().size() <= 45 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomWorldDoc(data, userId, worldId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'name',
+          'tagline',
+          'description',
+          'baseUniverseId',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'name',
+          'tagline',
+          'description',
+          'baseUniverseId',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        data.id == worldId &&
+        isValidId(data.id) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.tagline is string &&
+        data.tagline.size() <= 240 &&
+        data.description is string &&
+        data.description.size() <= 2000 &&
+        data.baseUniverseId is string &&
+        data.baseUniverseId.size() <= 20 &&
+        data.baseUniverseId in ['slime', 'misfit', 'dxd'] &&
+        data.payload is map &&
+        data.payload.keys().size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Root User Document (Owner-Only, No Public Reads, No List)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Update display profile
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // 5. User Settings Subcollection (Master Gate Protected)
+      match /settings/{settingId} {
+        allow get: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          isOwner(userId) &&
+          hasValidUserParent(userId);
+        allow list: if false;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          settingId == 'preferences' &&
+          isValidReaderSettings(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidUserParent(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          settingId == 'preferences' &&
+          isValidReaderSettings(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasValidUserParent(userId) && (
+            // Action: Save reader & model preferences
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fontFamily',
+              'fontSize',
+              'lineHeight',
+              'readingWidth',
+              'responseLength',
+              'reducedMotion',
+              'reducedTransparency',
+              'showMechanics',
+              'spoilerFilter',
+              'preferredModel',
+              'distractionFree',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          hasValidUserParent(userId);
+      }
+
+      // 6. User Campaigns Subcollection (Master Gate + Terminal State Lock)
+      match /campaigns/{campaignId} {
+        allow get: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(campaignId) &&
+          isOwner(userId) &&
+          hasValidUserParent(userId);
+
+        allow list: if isSignedIn() &&
+          isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(campaignId) &&
+          isValidCampaignDoc(incoming(), userId, campaignId) &&
+          incoming().status == 'active' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidUserParent(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(campaignId) &&
+          isValidCampaignDoc(incoming(), userId, campaignId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().universeId == existing().universeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().status != 'completed' &&
+          hasValidUserParent(userId) && (
+            // Action: Progress active chronicle turn / character / timeline state
+            (
+              incoming().status == 'active' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title',
+                'chapter',
+                'turnCount',
+                'characterName',
+                'characterRace',
+                'characterLevel',
+                'currentSceneTitle',
+                'lastPlayedAt',
+                'payload',
+                'updatedAt'
+              ])
+            ) ||
+            // Action: Complete and lock chronicle
+            (
+              incoming().status == 'completed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'lastPlayedAt',
+                'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(campaignId) &&
+          hasValidUserParent(userId);
+      }
+
+      // 7. User Custom Worlds Subcollection (Master Gate Protected)
+      match /customWorlds/{worldId} {
+        allow get: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(worldId) &&
+          isOwner(userId) &&
+          hasValidUserParent(userId);
+
+        allow list: if isSignedIn() &&
+          isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(worldId) &&
+          isValidCustomWorldDoc(incoming(), userId, worldId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidUserParent(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(worldId) &&
+          isValidCustomWorldDoc(incoming(), userId, worldId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().baseUniverseId == existing().baseUniverseId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasValidUserParent(userId) && (
+            // Action: Edit custom world details & lore entries
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'tagline',
+              'description',
+              'payload',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(worldId) &&
+          hasValidUserParent(userId);
+      }
+    }
+  }
+}
